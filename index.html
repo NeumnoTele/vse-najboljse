@@ -1,1 +1,61 @@
-<div>Test</div>
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Vse najboljše!</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  .title { font-size: clamp(30px, 9vw, 46px); font-weight: normal; margin: 18px 0 8px; }
+  .intro { font-size: 18px; line-height: 1.45; max-width: 520px; margin: 0 auto 20px; }
+  .list { display: grid; gap: 12px; max-width: 420px; margin: 22px auto 0; }
+  .list a { display: flex; align-items: center; gap: 14px; padding: 12px 16px; border: 2px solid #111; border-radius: 14px;
+            color: #111; text-decoration: none; font: 20px Arial, Helvetica, sans-serif; text-align: left; }
+  .list a .num { display: flex; align-items: center; justify-content: center; width: 42px; height: 42px; flex: none;
+                 border: 3px solid #000; border-radius: 50%; font-weight: bold; }
+  .list a .tick { margin-left: auto; color: #000; font-size: 24px; }
+  .list a.solved { color: #666; border-color: #bbb; }
+  .reset { margin-top: 34px; font: 14px Arial, Helvetica, sans-serif; color: #777; background: none; border: none; text-decoration: underline; }
+</style>
+</head>
+<body>
+<div class="page">
+  <h2 class="title">Vse najboljše!</h2>
+  <p class="intro">Reši štiri uganke. Vsaka ti razkrije dve črki – skupaj sestavijo skrivno kodo.</p>
+  <div class="slots" id="slots"></div>
+  <div class="list" id="list"></div>
+  <button class="reset" id="resetBtn">Začni vse znova</button>
+</div>
+
+<script src="common.js"></script>
+<script>
+/* ======== SETTINGS ======== */
+// which slots each puzzle fills (must match POSITIONS in each puzzle page)
+const PUZZLES = [
+  {href: "1-maze.html",  pos: [1, 2]},
+  {href: "2-dots.html",  pos: [3, 4]},
+  {href: "3-noise.html", pos: [5, 6]},
+  {href: "4-color.html", pos: [7, 8]},
+];
+/* ========================== */
+
+const code = loadCode();
+renderSlots(code.map((c, i) => c ? i+1 : 0));
+const list = document.getElementById('list');
+PUZZLES.forEach((p, i) => {
+  const done = p.pos.every(n => code[n-1]);
+  const a = document.createElement('a');
+  a.href = p.href; a.className = done ? 'solved' : '';
+  a.innerHTML = `<span class="num">${i+1}</span><span>Uganka ${i+1}</span><span class="tick">${done ? '✓' : ''}</span>`;
+  list.appendChild(a);
+});
+// two taps to reset (no browser pop-up – some phone browsers block those)
+const resetBtn = document.getElementById('resetBtn'); let armed = null;
+resetBtn.onclick = () => {
+  if (armed){ clearTimeout(armed); saveCode(Array(8).fill('')); location.reload(); return; }
+  resetBtn.textContent = 'Tapni še enkrat za izbris vseh črk';
+  armed = setTimeout(() => { armed = null; resetBtn.textContent = 'Začni vse znova'; }, 4000);
+};
+</script>
+</body>
+</html>

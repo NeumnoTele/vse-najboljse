@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uganka 1</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  svg { display: block; width: 100%; max-width: 760px; height: auto; margin: 0 auto;
+        touch-action: pinch-zoom; user-select: none; -webkit-user-select: none; }
+  .hint { font: 15px Arial, Helvetica, sans-serif; color: #555; margin: 0 0 10px; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="slots" id="slots"></div>
+  <h1>1</h1>
+  <p class="hint">S prstom vleci pot od puščice naprej.</p>
+  <svg id="maze"></svg>
+  <div class="done" id="done"></div>
+  <div class="tools"><a class="btn" href="index.html">← Domov</a><button id="resetBtn" data-clear>Počisti</button></div>
+</div>
+
+<script src="common.js"></script>
+<script>
+/* ======== SETTINGS ======== */
+const SOLUTION  = "ab";      // the two letters this puzzle reveals (lowercase)
+const POSITIONS = [1, 2];    // which of the 8 slots they fill (1-based)
+const SEED      = 20261127;  // change to get a different maze
+const W = 20, H = 14;        // maze size in cells
+const EXIT_COUNT = 4;        // total exits (1 real + fakes), max 5
+const NEXT = "2-dots.html";
+/* ========================== */
+
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const rnd = mulberry32(SEED);
+const shuffle = a => { for (let i=a.length-1;i>0;i--){const j=Math.floor(rnd()*(i+1));[a[i],a[j]]=[a[j],a[i]];} return a; };
+renderSlots(POSITIONS);
+
+const N = W*H, id = (x,y) => y*W+x, cx = c => c%W, cy = c => (c/W)|0;
+const nbrs = c => { const x=cx(c), y=cy(c), r=[]; if(x>0)r.push(c-1); if(x<W-1)r.push(c+1); if(y>0)r.push(c-W); if(y<H-1)r.push(c+W); return r; };
+const dist = (a,b) => Math.abs(cx(a)-cx(b)) + Math.abs(cy(a)-cy(b));
+
+// exits
+const jit = n => Math.floor(rnd()*(2*n+1))-n;
+const allSlots = shuffle([
+  {side:'left',   x:0,   y:Math.round(H*0.62)+jit(2)},
+  {side:'bottom', x:Math.round(W*0.18)+jit(2), y:H-1},
+  {side:'bottom', x:Math.round(W*0.55)+jit(2), y:H-1},
+  {side:'right',  x:W-1, y:Math.round(H*0.42)+jit(2)},
+  {side:'bottom', x:Math.round(W*0.85)+jit(1), y:H-1},
+]).slice(0, Math.min(5, Math.max(2, EXIT_COUNT)));
+const letters = "abcdefghijklmnopqrstuvwxyz";
+const used = new Set([SOLUTION]);
+allSlots.forEach((e,i) => {
+  if (i===0) { e.label = SOLUTION; e.real = true; return; }
+  let p; do { p = letters[Math.floor(rnd()*26)] + letters[Math.floor(rnd()*26)]; } while (used.has(p));
+  used.add(p); e.label = p; e.real = false;
+});
+const trueExit = allSlots[0], fakes = allSlots.slice(1);
+
+const start = id(W>>1, 0), target = id(trueExit.x, trueExit.y);
+const fakeCells = fakes.map(e => id(e.x, e.y));
+
+let openR, openD, reg;
+function link(a,b){ if (cy(a)===cy(b)) openR[Math.min(a,b)] = true; else openD[Math.min(a,b)] = true; }
+
+function build(){
+  openR = new Array(N).fill(false); openD = new Array(N).fill(false); reg = new Array(N).fill(-1);
+  const blocked = new Set(); fakeCells.forEach(f => { blocked.add(f); nbrs(f).forEach(n => blocked.add(n)); });
+  let best = null;
+  for (let tries=0; tries<60; tries++){
+    const seen = new Set([start]), stack = [start];
+    while (stack.length){
+      const c = stack[stack.length-1];
+      if (c === target) break;
+      let ns = nbrs(c).filter(n => !seen.has(n) && !blocked.has(n));
+      if (!ns.length){ stack.pop(); continue; }
+      shuffle(ns); if (rnd() < 0.45) ns.sort((a,b) => dist(a,target)-dist(b,target));
+      seen.add(ns[0]); stack.push(ns[0]);
+    }
+    if (stack[stack.length-1] !== target) continue;
+    const ok = stack.length >= (W+H)*0.9 && stack.length <= N*0.3;
+    if (ok){ best = stack; break; }
+    if (!best || Math.abs(stack.length - N*0.2) < Math.abs(best.length - N*0.2)) best = stack;
+  }
+  const path = best;
+  path.forEach((c,i) => { reg[c] = 0; if (i) link(path[i-1], c); });
+
+  const size = [path.length], front = [[]];
+  path.forEach(c => nbrs(c).forEach(n => front[0].push([c,n])));
+  fakeCells.forEach((f,k) => { reg[f] = k+1; size[k+1] = 1; front[k+1] = nbrs(f).map(n => [f,n]); });
+  function grow(k){
+    const F = front[k];
+    while (F.length){
+      const i = rnd() < 0.7 ? F.length-1 : Math.floor(rnd()*F.length);
+      const [a,b] = F[i]; F.splice(i,1);
+      if (reg[b] !== -1) continue;
+      reg[b] = k; size[k]++; link(a,b);
+      shuffle(nbrs(b)).forEach(n => { if (reg[n] === -1) F.push([b,n]); });
+      return true;
+    }
+    return false;
+  }
+  const fakeTarget = Math.floor(N*0.14);
+  let go = true;
+  while (go){ go = false; for (let k=1;k<=fakes.length;k++) if (size[k] < fakeTarget && grow(k)) go = true; }
+  go = true;
+  while (go){ go = false; for (const k of shuffle([...front.keys()])) if (grow(k)) go = true; }
+}
+build();
+
+// render
+const C = 32, PAD = 64, NS = 'http://www.w3.org/2000/svg';
+const svg = document.getElementById('maze');
+const SW = W*C + 2*PAD, SH = H*C + 2*PAD;
+svg.setAttribute('viewBox', `0 0 ${SW} ${SH}`);
+const exitAt = (side,x,y) => allSlots.find(e => e.side===side && e.x===x && e.y===y);
+const el = (tag, attrs, text) => { const e = document.createElementNS(NS, tag); for (const k in attrs) e.setAttribute(k, attrs[k]); if (text) e.textContent = text; svg.appendChild(e); return e; };
+
+// the player's path sits under the walls
+const pathEl = el('polyline', {fill:'none', stroke:'#b5b5b5', 'stroke-width':14, 'stroke-linecap':'round', 'stroke-linejoin':'round'});
+const headEl = el('circle', {r:9, fill:'#333'});
+
+let d = '';
+const seg = (x1,y1,x2,y2) => { d += `M${x1} ${y1}L${x2} ${y2}`; };
+for (let y=0;y<H;y++) for (let x=0;x<W;x++){
+  const c = id(x,y), X = PAD+x*C, Y = PAD+y*C;
+  if (y===0 && c!==start) seg(X,Y,X+C,Y);
+  if (x===0 && !exitAt('left',x,y)) seg(X,Y,X,Y+C);
+  if (x===W-1){ if (!exitAt('right',x,y)) seg(X+C,Y,X+C,Y+C); }
+  else if (!openR[c]) seg(X+C,Y,X+C,Y+C);
+  if (y===H-1){ if (!exitAt('bottom',x,y)) seg(X,Y+C,X+C,Y+C); }
+  else if (!openD[c]) seg(X,Y+C,X+C,Y+C);
+}
+el('path', {d, stroke:'#000', 'stroke-width':3.6, 'stroke-linecap':'square', fill:'none'});
+
+const sx = PAD + (W>>1)*C + C/2;
+el('path', {d:`M${sx} ${PAD-46}L${sx} ${PAD-14}M${sx-9} ${PAD-24}L${sx} ${PAD-12}L${sx+9} ${PAD-24}`, stroke:'#000','stroke-width':3.5,fill:'none','stroke-linecap':'round','stroke-linejoin':'round'});
+el('text', {x:sx+16, y:PAD-30, 'font-size':16, 'font-style':'italic', fill:'#000'}, 'začetek');
+
+const font = {'font-size':30, 'font-family':'Georgia, serif', 'font-weight':'bold', fill:'#000'};
+allSlots.forEach(e => {
+  const mx = PAD + e.x*C + C/2, my = PAD + e.y*C + C/2;
+  if (e.side==='left')   el('text', {...font, x:PAD-14, y:my+10, 'text-anchor':'end'}, e.label);
+  if (e.side==='right')  el('text', {...font, x:PAD+W*C+14, y:my+10, 'text-anchor':'start'}, e.label);
+  if (e.side==='bottom') el('text', {...font, x:mx, y:PAD+H*C+40, 'text-anchor':'middle'}, e.label);
+});
+
+/* ---------- interaction: drag a path through the corridors ---------- */
+const passable = (a,b) => cy(a)===cy(b) ? openR[Math.min(a,b)] : openD[Math.min(a,b)];
+const ctr = c => [PAD+cx(c)*C+C/2, PAD+cy(c)*C+C/2];
+let path = [start], solved = false;
+
+function draw(){
+  const pts = [[sx, PAD-10], ...path.map(ctr)];
+  if (solved){
+    const [ex,ey] = ctr(target);
+    pts.push(trueExit.side==='left' ? [PAD-4,ey] : trueExit.side==='right' ? [PAD+W*C+4,ey] : [ex, PAD+H*C+6]);
+  }
+  pathEl.setAttribute('points', pts.map(p => p.join(',')).join(' '));
+  const [hx,hy] = pts[pts.length-1]; headEl.setAttribute('cx', hx); headEl.setAttribute('cy', hy);
+}
+function cellAt(e){
+  const pt = svg.createSVGPoint(); pt.x = e.clientX; pt.y = e.clientY;
+  const p = pt.matrixTransform(svg.getScreenCTM().inverse());
+  const x = Math.floor((p.x-PAD)/C), y = Math.floor((p.y-PAD)/C);
+  if (y < 0 && Math.abs(p.x - sx) < C) return start;          // touching the arrow = start
+  return (x<0||y<0||x>=W||y>=H) ? -1 : id(x,y);
+}
+// short search through open passages, so quick finger moves that skip a cell still work
+function route(from, to){
+  if (from === to) return [];
+  const prev = new Map([[from, -1]]), q = [[from, 0]];
+  while (q.length){
+    const [c, k] = q.shift();
+    if (k >= 6) continue;
+    for (const n of nbrs(c)) if (!prev.has(n) && passable(c,n) && !path.includes(n)){
+      prev.set(n, c);
+      if (n === to){ const r = []; for (let x=to; x!==from; x=prev.get(x)) r.unshift(x); return r; }
+      q.push([n, k+1]);
+    }
+  }
+  return null;
+}
+function stepTo(c){
+  if (c < 0 || solved) return;
+  const i = path.indexOf(c);
+  if (i >= 0){ if (i < path.length-1){ path.length = i+1; draw(); } return; }   // go back
+  const r = route(path[path.length-1], c);
+  if (!r) return;
+  path.push(...r);
+  if (path[path.length-1] === target){ solved = true; puzzleSolved(POSITIONS, SOLUTION, NEXT); }
+  draw();
+}
+let dragging = false;
+svg.addEventListener('pointerdown', e => { dragging = true; svg.setPointerCapture(e.pointerId); stepTo(cellAt(e)); e.preventDefault(); });
+svg.addEventListener('pointermove', e => { if (dragging) stepTo(cellAt(e)); });
+['pointerup','pointercancel'].forEach(t => svg.addEventListener(t, () => dragging = false));
+document.getElementById('resetBtn').onclick = () => { path = [start]; solved = false; document.getElementById('done').classList.remove('show'); draw(); };
+draw();
+</script>
+</body>
+</html>

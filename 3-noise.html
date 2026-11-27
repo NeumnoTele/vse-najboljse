@@ -1,0 +1,72 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Uganka 3</title>
+<link rel="stylesheet" href="common.css">
+<style>
+  .hint { font-size: 18px; margin: 0 auto 14px; }
+  .grid { display: inline-grid; gap: 2px 3px; padding: 12px; border: 3px solid #111; border-radius: 8px;
+          font-family: Arial, Helvetica, sans-serif; font-size: 22px; line-height: 1; user-select: none; -webkit-user-select: none; }
+  .grid span { display: inline-block; padding: 8px 5px; border-radius: 6px; cursor: pointer; }
+  .grid span.miss { background: #e6e6e6; }
+  .grid span.found { background: #111; color: #fff !important; }
+</style>
+</head>
+<body>
+<div class="page">
+  <div class="slots" id="slots"></div>
+  <h1>3</h1>
+  <p class="hint">Eden je drugačen.</p>
+  <div class="grid" id="grid"></div>
+  <div class="done" id="done"></div>
+  <div class="tools"><a class="btn" href="index.html">← Domov</a></div>
+</div>
+
+<script src="common.js"></script>
+<script>
+/* ======== SETTINGS ======== */
+const SOLUTION  = "ef";      // the two letters this puzzle reveals (lowercase)
+const POSITIONS = [5, 6];    // which of the 8 slots they fill (1-based)
+const SEED      = 4242;      // change to move the hidden pair / pick another decoy
+const COLS = 14, ROWS = 16;  // on phones the same pairs are shown in 8 columns
+const NOISE = "";            // optionally force the repeated pair, e.g. "ec" (leave "" for automatic)
+const COLORS = ["#111111", "#c0392b", "#1f4e9e", "#1e7d3a", "#7b3fa0", "#8a4b12", "#0f7480", "#c2570c", "#b0256d", "#4a5568"];
+const NEXT = "4-color.html";
+/* ========================== */
+
+function mulberry32(a){return function(){a|=0;a=a+0x6D2B79F5|0;let t=Math.imul(a^a>>>15,1|a);t=t+Math.imul(t^t>>>7,61|t)^t;return((t^t>>>14)>>>0)/4294967296}}
+const rnd = mulberry32(SEED);
+const pick = a => a[Math.floor(rnd()*a.length)];
+renderSlots(POSITIONS);
+
+const ALIKE = { a:'oe', b:'dh', c:'eo', d:'bq', e:'co', f:'t', g:'qy', h:'nb', i:'lj', j:'i', k:'h', l:'i',
+                m:'n', n:'mh', o:'ac', p:'qb', q:'pg', r:'n', s:'z', t:'f', u:'vn', v:'uy', w:'v', x:'k', y:'vg', z:'s' };
+let noise = NOISE;
+if (!noise){
+  const i = rnd() < 0.5 ? 0 : 1;
+  const swap = pick(ALIKE[SOLUTION[i]].split(''));
+  noise = i === 0 ? swap + SOLUTION[1] : SOLUTION[0] + swap;
+}
+
+const grid = document.getElementById('grid');
+const target = Math.floor(rnd()*COLS*ROWS);
+let solved = false;
+for (let i=0;i<COLS*ROWS;i++){
+  const s = document.createElement('span');
+  s.textContent = i === target ? SOLUTION : noise;
+  s.style.color = pick(COLORS);
+  s.style.transform = `rotate(${(rnd()*14-7).toFixed(1)}deg) translateY(${(rnd()*4-2).toFixed(1)}px)`;
+  s.onclick = () => {
+    if (solved) return;
+    if (i === target){ solved = true; s.classList.add('found'); puzzleSolved(POSITIONS, SOLUTION, NEXT); }
+    else { s.classList.add('miss'); shake(grid); setTimeout(() => s.classList.remove('miss'), 600); }
+  };
+  grid.appendChild(s);
+}
+function layout(){ grid.style.gridTemplateColumns = `repeat(${innerWidth < 600 ? 8 : COLS}, auto)`; }
+addEventListener('resize', layout); layout();
+</script>
+</body>
+</html>
