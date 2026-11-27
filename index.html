@@ -52,7 +52,12 @@ PUZZLES.forEach((p, i) => {
 // two taps to reset (no browser pop-up – some phone browsers block those)
 const resetBtn = document.getElementById('resetBtn'); let armed = null;
 resetBtn.onclick = () => {
-  if (armed){ clearTimeout(armed); saveCode(Array(8).fill('')); location.reload(); return; }
+  if (armed){
+    clearTimeout(armed);
+    // forget everything this site saved: found letters + progress inside puzzles (e.g. the dots line)
+    try { Object.keys(localStorage).filter(k => k.startsWith('vse-najboljse-')).forEach(k => localStorage.removeItem(k)); } catch (e) {}
+    location.reload(); return;
+  }
   resetBtn.textContent = 'Tapni še enkrat za izbris vseh črk';
   armed = setTimeout(() => { armed = null; resetBtn.textContent = 'Začni vse znova'; }, 4000);
 };
