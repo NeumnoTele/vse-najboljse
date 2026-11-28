@@ -2,13 +2,14 @@
 <html lang="sl">
 <head>
 <meta charset="utf-8">
+<meta name="theme-color" content="#0d0a0a">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Uganka 1</title>
-<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="common.css?v=6">
 <style>
   svg { display: block; width: 100%; max-width: 760px; height: auto; margin: 0 auto;
         touch-action: pinch-zoom; user-select: none; -webkit-user-select: none; }
-  .hint { font: 15px Arial, Helvetica, sans-serif; color: #555; margin: 0 0 10px; }
+  .hint { font: 15px Arial, Helvetica, sans-serif; margin: 0 0 10px; }
 </style>
 </head>
 <body>
@@ -16,15 +17,15 @@
   <div class="slots" id="slots"></div>
   <h1>1</h1>
   <p class="hint">S prstom vleci pot od puščice naprej.</p>
-  <svg id="maze"></svg>
+  <svg class="board" id="maze"></svg>
   <div class="done" id="done"></div>
   <div class="tools"><a class="btn" href="index.html">← Domov</a><button id="resetBtn" data-clear>Počisti</button></div>
 </div>
 
-<script src="common.js"></script>
+<script src="common.js?v=6"></script>
 <script>
 /* ======== SETTINGS ======== */
-const SOLUTION  = "ab";      // the two letters this puzzle reveals (lowercase)
+const SOLUTION  = "je";      // the two letters this puzzle reveals (lowercase)
 const POSITIONS = [1, 2];    // which of the 8 slots they fill (1-based)
 const SEED      = 20261127;  // change to get a different maze
 const W = 20, H = 14;        // maze size in cells

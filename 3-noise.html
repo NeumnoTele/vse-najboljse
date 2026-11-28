@@ -2,12 +2,13 @@
 <html lang="sl">
 <head>
 <meta charset="utf-8">
+<meta name="theme-color" content="#0d0a0a">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Uganka 3</title>
-<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="common.css?v=6">
 <style>
   .hint { font-size: 18px; margin: 0 auto 14px; }
-  .grid { display: inline-grid; gap: 2px 3px; padding: 12px; border: 3px solid #111; border-radius: 8px;
+  .grid { display: inline-grid; gap: 2px 3px; padding: 12px; border-radius: 14px;
           font-family: Arial, Helvetica, sans-serif; font-size: 22px; line-height: 1; user-select: none; -webkit-user-select: none; }
   .grid span { display: inline-block; padding: 8px 5px; border-radius: 6px; cursor: pointer; }
   .grid span.miss { background: #e6e6e6; }
@@ -19,15 +20,15 @@
   <div class="slots" id="slots"></div>
   <h1>3</h1>
   <p class="hint">Eden je drugačen.</p>
-  <div class="grid" id="grid"></div>
+  <div class="grid board" id="grid"></div>
   <div class="done" id="done"></div>
   <div class="tools"><a class="btn" href="index.html">← Domov</a></div>
 </div>
 
-<script src="common.js"></script>
+<script src="common.js?v=6"></script>
 <script>
 /* ======== SETTINGS ======== */
-const SOLUTION  = "ef";      // the two letters this puzzle reveals (lowercase)
+const SOLUTION  = "hp";      // the two letters this puzzle reveals (lowercase)
 const POSITIONS = [5, 6];    // which of the 8 slots they fill (1-based)
 const SEED      = 4242;      // change to move the hidden pair / pick another decoy
 const COLS = 12, ROWS = 10;  // 120 pairs; on phones the same pairs are shown in 8 columns (15 rows)
@@ -51,7 +52,11 @@ if (!noise){
 }
 
 const grid = document.getElementById('grid');
-const target = Math.floor(rnd()*COLS*ROWS);
+// hidden pair goes somewhere in the middle of the grid – both in the wide layout and in the 8-column phone layout
+const PHONE_COLS = 8, PHONE_ROWS = Math.ceil(COLS*ROWS/PHONE_COLS);
+const inMiddle = (i, cols, rows) => { const r = Math.floor(i/cols), c = i % cols;
+  return r >= rows*0.3 && r < rows*0.7 && c >= cols*0.25 && c < cols*0.75; };
+let target; do { target = Math.floor(rnd()*COLS*ROWS); } while (!inMiddle(target, COLS, ROWS) || !inMiddle(target, PHONE_COLS, PHONE_ROWS));
 let solved = false;
 for (let i=0;i<COLS*ROWS;i++){
   const s = document.createElement('span');
@@ -65,7 +70,7 @@ for (let i=0;i<COLS*ROWS;i++){
   };
   grid.appendChild(s);
 }
-function layout(){ grid.style.gridTemplateColumns = `repeat(${innerWidth < 600 ? 8 : COLS}, auto)`; }
+function layout(){ grid.style.gridTemplateColumns = `repeat(${innerWidth < 600 ? PHONE_COLS : COLS}, auto)`; }
 addEventListener('resize', layout); layout();
 </script>
 </body>

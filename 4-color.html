@@ -2,9 +2,10 @@
 <html lang="sl">
 <head>
 <meta charset="utf-8">
+<meta name="theme-color" content="#0d0a0a">
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>Uganka 4</title>
-<link rel="stylesheet" href="common.css">
+<link rel="stylesheet" href="common.css?v=6">
 <style>
   .hint { font-size: 18px; margin: 0 auto 14px; max-width: 640px; line-height: 1.4; }
   .grid { display: inline-grid; border-top: 2px solid #111; border-left: 2px solid #111;
@@ -18,7 +19,7 @@
   /* a coloured cell that doesn't belong: lighter grey + small dip, so it's noticeable but quiet */
   .cell.filled.wrong { background: #cdcdcd; color: #444; animation: dip .45s ease-out; }
   @keyframes dip { 0% { scale: .8; } 100% { scale: 1; } }
-  .small { font: 14px Arial, Helvetica, sans-serif; color: #555; margin-top: 8px; }
+  .small { font: 14px Arial, Helvetica, sans-serif; color: var(--muted); margin-top: 10px; }
 </style>
 </head>
 <body>
@@ -26,16 +27,16 @@
   <div class="slots" id="slots"></div>
   <h1>4</h1>
   <p class="hint" id="hint"></p>
-  <div class="grid" id="grid"></div>
+  <div class="board" style="display:inline-block"><div class="grid" id="grid"></div></div>
   <p class="small">Tapni polje ali povleci s prstom čez več polj. Ponovni dotik polje pobriše.</p>
   <div class="done" id="done"></div>
   <div class="tools"><a class="btn" href="index.html">← Domov</a><button id="clearBtn" data-clear>Počisti</button></div>
 </div>
 
-<script src="common.js"></script>
+<script src="common.js?v=6"></script>
 <script>
 /* ======== SETTINGS ======== */
-const SOLUTION  = "gh";      // the two letters this puzzle reveals (lowercase)
+const SOLUTION  = "kc";      // the two letters this puzzle reveals (lowercase)
 const POSITIONS = [7, 8];    // which of the 8 slots they fill (1-based)
 const RULE      = "mult7";   // "mult7" = colour multiples of 7, "even" = colour even numbers
 const SEED      = 9001;      // change to reshuffle the numbers
@@ -77,11 +78,20 @@ const FONT = {
   z:[E,E,'#####','...#.','..#..','.#...','#####',E,E],
 };
 
-const M = 2, G = 2, COLS = M+5+G+5+M, ROWS = M+9+M;
+// build the on/off map from the letters' actual ink (empty bitmap rows/columns are trimmed):
+// M empty cells around the letters on every side, G empty columns between them
+const M = 1, G = 2;
+const inkCols = bm => { const cs = []; bm.forEach(row => [...row].forEach((ch, c) => { if (ch==='#') cs.push(c); })); return [Math.min(...cs), Math.max(...cs)]; };
+const inkRows = bm => { const rs = bm.map((row, r) => row.includes('#') ? r : -1).filter(r => r >= 0); return [Math.min(...rs), Math.max(...rs)]; };
+const bms = [FONT[SOLUTION[0]], FONT[SOLUTION[1]]];
+const colSpan = bms.map(inkCols), rowSpan = bms.map(inkRows);
+const inkTop = Math.min(rowSpan[0][0], rowSpan[1][0]), inkBottom = Math.max(rowSpan[0][1], rowSpan[1][1]);
+const w = colSpan.map(([a, b]) => b - a + 1);
+const COLS = M + w[0] + G + w[1] + M, ROWS = M + (inkBottom - inkTop + 1) + M;
 const on = Array.from({length:ROWS}, () => new Array(COLS).fill(false));
 [0,1].forEach(li => {
-  const bm = FONT[SOLUTION[li]], x0 = M + li*(5+G);
-  bm.forEach((row, r) => [...row].forEach((ch, c) => { if (ch==='#') on[M+r][x0+c] = true; }));
+  const x0 = M + (li ? w[0] + G : 0) - colSpan[li][0];
+  bms[li].forEach((row, r) => [...row].forEach((ch, c) => { if (ch==='#') on[M + r - inkTop][x0 + c] = true; }));
 });
 
 const yes = [], no = [];
@@ -100,8 +110,8 @@ for (let r=0;r<ROWS;r++) for (let c=0;c<COLS;c++){
   grid.appendChild(d); cells.push(d);
 }
 function layout(){   // cells shrink to fit the screen width
-  const pg = getComputedStyle(grid.parentElement);
-  const avail = grid.parentElement.clientWidth - parseFloat(pg.paddingLeft) - parseFloat(pg.paddingRight) - 4;
+  const host = grid.closest('.page'), pg = getComputedStyle(host);
+  const avail = host.clientWidth - parseFloat(pg.paddingLeft) - parseFloat(pg.paddingRight) - 4 - 20;   // 20 = the light card's padding
   const size = Math.max(19, Math.min(38, Math.floor(avail / COLS)));
   grid.style.gridTemplateColumns = `repeat(${COLS}, ${size}px)`;
   cells.forEach(c => { c.style.height = size + 'px'; c.style.fontSize = Math.round(size*0.42) + 'px'; });
