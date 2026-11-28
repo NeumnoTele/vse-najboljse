@@ -1,13 +1,14 @@
 /* Shared helpers: remembers the letters found so far (in this browser) and shows them in the 8 slots.
    The 8 slots are also where you type the final code: tap them, type the 8 letters, and if they are right
    you are taken to the prize page. */
-const STORE_KEY = 'vse-najboljse-koda-v3';   // bump the number when the code changes, so letters saved under an old code are not shown
+const STORE_KEY = 'vse-najboljse-koda-vsenajee-v1';   // bump the number when the code changes, so letters saved under an old code are not shown
 // (when this file changes, also bump ?v=N where the pages load common.js / common.css, so phones don't keep an old copy)
 
-// The prize page is named after the code: nagrada-<code>.html (e.g. nagrada-jexmhpkc.html).
+// The prize page is named after the code in small letters: nagrada-<code>.html (e.g. nagrada-vsenajee.html).
+// Typing ignores upper/lower case, so VseNajEE, vsenajee and VSENAJEE all work.
 // The code itself is written nowhere else, so the prize page can't be found by reading this file.
 // To change the code later, rename that file to match.
-const PRIZE_PAGE = code => `nagrada-${code}.html`;
+const PRIZE_PAGE = code => `nagrada-${code.toLowerCase()}.html`;
 
 function loadCode(){
   try { const a = JSON.parse(localStorage.getItem(STORE_KEY)); if (Array.isArray(a) && a.length === 8) return a; } catch (e) {}
@@ -37,7 +38,7 @@ function buildCodeInput(el){
 
   let busy = false;
   inp.addEventListener('input', () => {
-    const v = inp.value.toLowerCase().replace(/[^a-z]/g, '').slice(0, 8);
+    const v = inp.value.replace(/[^a-zA-Z]/g, '').slice(0, 8);   // letters only, kept as typed
     if (v !== inp.value) inp.value = v;
     drawSlots();
     if (v.length === 8) check(v);

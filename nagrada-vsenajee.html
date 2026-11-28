@@ -1,0 +1,150 @@
+<!DOCTYPE html>
+<html lang="sl">
+<head>
+<meta charset="utf-8">
+<meta name="theme-color" content="#0d0a0a">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex">
+<title>Tvoje darilo</title>
+<link rel="stylesheet" href="common.css?v=6">
+<style>
+  .title { font: bold clamp(32px, 10vw, 52px)/1.1 var(--mono); letter-spacing: -.5px; margin: 22px 0 6px;
+           animation: glowPulse 4s ease-in-out infinite; }
+  @keyframes glowPulse { 50% { text-shadow: 0 0 8px rgba(255, 59, 59, .75), 0 0 34px rgba(255, 30, 30, .5); } }
+
+  .text { font-size: 18px; line-height: 1.5; max-width: 520px; margin: 0 auto 26px; }
+
+  /* ---------- tickets ---------- */
+  /* one ticket on top, a second one peeking out behind it, slightly fanned */
+  .stack { position: relative; max-width: 600px; margin: 34px auto 0; }
+  .stack .ticket.back { position: absolute; inset: 0; transform: rotate(-4deg) translate(-6px, -4px);
+                        filter: brightness(.62); animation: fanBack .6s ease-out both; }
+  .stack .ticket.front { transform: rotate(1.5deg); box-shadow: 0 10px 40px rgba(255, 30, 30, .22); animation: fanFront .6s ease-out both; }
+  @keyframes fanBack  { from { transform: none; opacity: 0; } to { transform: rotate(-4deg) translate(-6px, -4px); opacity: 1; } }
+  @keyframes fanFront { from { transform: none; opacity: 0; } to { transform: rotate(1.5deg); opacity: 1; } }
+  .ticket { --notch: 14px; position: relative; display: flex; text-align: left; color: #111;
+            background: #f7f1ec; border-radius: 14px; overflow: hidden;
+            /* round bites out of both sides where the stub tears off */
+            -webkit-mask: radial-gradient(circle var(--notch) at var(--cut) 0, #0000 98%, #000) top / 100% 51% no-repeat,
+                          radial-gradient(circle var(--notch) at var(--cut) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+                    mask: radial-gradient(circle var(--notch) at var(--cut) 0, #0000 98%, #000) top / 100% 51% no-repeat,
+                          radial-gradient(circle var(--notch) at var(--cut) 100%, #0000 98%, #000) bottom / 100% 51% no-repeat;
+            --cut: calc(100% - 128px); }
+  .main { flex: 1; padding: 20px 22px 18px; border-right: 2px dashed #c4c4c4; min-width: 0; }
+  .stub { width: 128px; flex: none; padding: 20px 10px; display: flex; flex-direction: column;
+          align-items: center; justify-content: center; text-align: center; color: #fff;
+          background: linear-gradient(160deg, #e52a2a, #9c0f0f); }
+  /* a slow glint of light sweeping over the top ticket now and then */
+  .ticket.front::after { content: ""; position: absolute; inset: 0; pointer-events: none;
+                         background: linear-gradient(105deg, transparent 35%, rgba(255,255,255,.55) 48%, transparent 60%);
+                         transform: translateX(-120%); animation: glint 7s ease-in-out 1.2s infinite; }
+  @keyframes glint { 0% { transform: translateX(-120%); } 22%, 100% { transform: translateX(120%); } }
+  .kicker { font: bold 11px/1 Arial, Helvetica, sans-serif; letter-spacing: 2.5px; text-transform: uppercase; color: #777; }
+  .event { font: clamp(24px, 6.4vw, 31px)/1.1 Georgia, "Times New Roman", serif; margin: 8px 0 14px; }
+  .facts { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font: 15px/1.35 Arial, Helvetica, sans-serif; }
+  .facts dt { color: #777; }
+  .facts dd { margin: 0; font-weight: bold; }
+  .stub .lab { font: bold 10px/1 Arial, Helvetica, sans-serif; letter-spacing: 2px; text-transform: uppercase; color: rgba(255,255,255,.7); }
+  .stub .big { font: bold 38px/1 var(--mono); margin: 4px 0 12px; }
+  .stub .big { margin-bottom: 0; }
+  .stub > div + div { margin-top: 14px; }
+
+  @media (max-width: 480px){
+    .ticket { flex-direction: column; --cut: 0px; }
+    .ticket { -webkit-mask: radial-gradient(circle var(--notch) at 0 calc(100% - 86px), #0000 98%, #000) left / 51% 100% no-repeat,
+                            radial-gradient(circle var(--notch) at 100% calc(100% - 86px), #0000 98%, #000) right / 51% 100% no-repeat;
+                      mask: radial-gradient(circle var(--notch) at 0 calc(100% - 86px), #0000 98%, #000) left / 51% 100% no-repeat,
+                            radial-gradient(circle var(--notch) at 100% calc(100% - 86px), #0000 98%, #000) right / 51% 100% no-repeat; }
+    .main { border-right: 0; border-bottom: 2px dashed #c4c4c4; padding: 18px 18px 16px; }
+    .stub { width: auto; height: 86px; flex-direction: row; gap: 26px; padding: 0 18px; }
+    .stub > div { display: flex; flex-direction: column; align-items: center; }
+    .stub > div + div { margin-top: 0; }
+    .stub .big { margin: 4px 0 0; font-size: 34px; }
+  }
+
+  .together { max-width: 520px; margin: 40px auto 0; font-size: 19px; line-height: 1.55; }
+  /* glitter falling from the mirror ball when the page opens */
+  .glitter { position: fixed; z-index: 2; pointer-events: none; border-radius: 1px; background: currentColor;
+             box-shadow: 0 0 6px currentColor; animation: fall var(--t) cubic-bezier(.2, .6, .4, 1) var(--d) both; }
+  @keyframes fall { 0% { transform: translate(0, 0) rotate(0); opacity: 0; }
+                    10% { opacity: 1; }
+                    100% { transform: translate(var(--dx), var(--dy)) rotate(var(--r)); opacity: 0; } }
+  .ball { --s: 84px; }
+  @media (prefers-reduced-motion: reduce){ .title, .ticket.front::after { animation: none; } .glitter { display: none; } }
+  @media (max-width: 480px){
+    .stack { margin: 30px 12px 0; }
+    .together { font-size: 17px; margin-top: 30px; }
+    .together br { display: none; }
+  }
+</style>
+</head>
+<body class="disco">
+<div class="page">
+  <div class="ball" aria-hidden="true"></div>
+  <h2 class="title glow">Vse najboljše!</h2>
+
+  <div class="stack" id="stack"></div>
+
+  <p class="together">Da vama pred predstavo in po njej ne bo dolgčas,<br>
+    se vama bomo z veseljem pridružili tudi mi.</p>
+
+  <div class="tools"><a class="btn" href="index.html">← Domov</a></div>
+</div>
+
+<script src="common.js?v=6"></script>
+<script>
+/* ======== TICKET DETAILS ======== */
+const EVENT = {
+  name:  "The Lord of the Rings",
+  date:  "petek, 5. 3. 2027",
+  time:  "18.30",
+  venue: "Wiener Stadthalle – Halle D, Dunaj",
+  entry: "61 – Tor Violett",
+  cat:   "D",
+  row:   11,
+};
+const SEATS = [9, 10];
+/* ================================ */
+
+const ticketHTML = () => `
+    <div class="main">
+      <div class="kicker">${SEATS.length} vstopnici</div>
+      <div class="event">${EVENT.name}</div>
+      <dl class="facts">
+        <dt>Kdaj</dt><dd>${EVENT.date} ob ${EVENT.time}</dd>
+        <dt>Kje</dt><dd>${EVENT.venue}</dd>
+        <dt>Vhod</dt><dd>${EVENT.entry}</dd>
+        <dt>Kategorija</dt><dd>${EVENT.cat}</dd>
+      </dl>
+    </div>
+    <div class="stub">
+      <div><div class="lab">Vrsta</div><div class="big">${EVENT.row}</div></div>
+      <div><div class="lab">Sedeža</div><div class="big">${SEATS.join('/')}</div></div>
+    </div>`;
+// a one-off shower of glitter from the mirror ball
+if (!matchMedia('(prefers-reduced-motion: reduce)').matches){
+  const b = document.querySelector('.ball').getBoundingClientRect();
+  const x0 = b.left + b.width / 2, y0 = b.top + b.height / 2;
+  for (let i = 0; i < 70; i++){
+    const g = document.createElement('i'), size = 3 + Math.random() * 4, ang = Math.random() * Math.PI;
+    const dist = 120 + Math.random() * Math.min(innerWidth, 600) * .6;
+    g.className = 'glitter';
+    g.style.cssText = `left:${x0}px; top:${y0}px; width:${size}px; height:${size}px;
+      color:${Math.random() < .7 ? '#ff4545' : '#fff0f0'};
+      --dx:${(Math.cos(ang) * dist).toFixed(0)}px; --dy:${(Math.sin(ang) * dist * .9 + 160 + Math.random() * 260).toFixed(0)}px;
+      --r:${(Math.random() * 720 - 360).toFixed(0)}deg; --t:${(1.6 + Math.random() * 1.4).toFixed(2)}s; --d:${(.2 + Math.random() * .5).toFixed(2)}s`;
+    document.body.appendChild(g);
+    g.addEventListener('animationend', () => g.remove());
+  }
+}
+
+const stack = document.getElementById('stack');
+['back', 'front'].forEach(kind => {
+  const t = document.createElement('div');
+  t.className = 'ticket ' + kind; t.innerHTML = ticketHTML();
+  if (kind === 'back') t.setAttribute('aria-hidden', 'true');
+  stack.appendChild(t);
+});
+</script>
+</body>
+</html>

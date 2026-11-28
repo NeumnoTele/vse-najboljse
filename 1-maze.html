@@ -25,7 +25,7 @@
 <script src="common.js?v=6"></script>
 <script>
 /* ======== SETTINGS ======== */
-const SOLUTION  = "je";      // the two letters this puzzle reveals (lowercase)
+const SOLUTION  = "Vs";      // the two letters this puzzle reveals (a–z or A–Z)
 const POSITIONS = [1, 2];    // which of the 8 slots they fill (1-based)
 const SEED      = 20261127;  // change to get a different maze
 const W = 20, H = 14;        // maze size in cells
@@ -55,7 +55,9 @@ const letters = "abcdefghijklmnopqrstuvwxyz";
 const used = new Set([SOLUTION]);
 allSlots.forEach((e,i) => {
   if (i===0) { e.label = SOLUTION; e.real = true; return; }
-  let p; do { p = letters[Math.floor(rnd()*26)] + letters[Math.floor(rnd()*26)]; } while (used.has(p));
+  // fake labels copy the real one's capital/small pattern (e.g. "Vs" -> "Kt"), so the real exit doesn't stand out
+  const like = (ch, i) => SOLUTION[i] === SOLUTION[i].toUpperCase() ? ch.toUpperCase() : ch;
+  let p; do { p = like(letters[Math.floor(rnd()*26)], 0) + like(letters[Math.floor(rnd()*26)], 1); } while (used.has(p));
   used.add(p); e.label = p; e.real = false;
 });
 const trueExit = allSlots[0], fakes = allSlots.slice(1);

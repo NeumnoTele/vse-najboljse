@@ -36,7 +36,7 @@
 <script src="common.js?v=6"></script>
 <script>
 /* ======== SETTINGS ======== */
-const SOLUTION  = "kc";      // the two letters this puzzle reveals (lowercase)
+const SOLUTION  = "EE";      // the two letters this puzzle reveals (a–z, plus capital E)
 const POSITIONS = [7, 8];    // which of the 8 slots they fill (1-based)
 const RULE      = "mult7";   // "mult7" = colour multiples of 7, "even" = colour even numbers
 const SEED      = 9001;      // change to reshuffle the numbers
@@ -76,6 +76,7 @@ const FONT = {
   x:[E,E,'#...#','.#.#.','..#..','.#.#.','#...#',E,E],
   y:[E,E,'#...#','#...#','#...#','.####','....#','....#','.###.'],
   z:[E,E,'#####','...#.','..#..','.#...','#####',E,E],
+  E:['#####','#....','#....','####.','#....','#....','#####',E,E],   // capital E (full letter height)
 };
 
 // build the on/off map from the letters' actual ink (empty bitmap rows/columns are trimmed):
